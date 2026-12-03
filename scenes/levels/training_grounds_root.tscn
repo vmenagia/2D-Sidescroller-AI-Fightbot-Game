@@ -10,6 +10,8 @@
 [ext_resource type="Script" uid="uid://5fw3s7f2l8gy" path="res://scripts/player_health.gd" id="8_ifjgd"]
 [ext_resource type="Script" uid="uid://b7br2w64nfacm" path="res://scripts/bot_health.gd" id="9_m7v38"]
 [ext_resource type="Script" uid="uid://dwary03620jvw" path="res://scripts/camera.gd" id="10_8qqlp"]
+[ext_resource type="FontFile" uid="uid://w7e3dlmhy3lb" path="res://assets/fonts/TeenyTinyPixls-o2zo.ttf" id="10_s0hti"]
+[ext_resource type="Script" uid="uid://bf6xw6setq5kf" path="res://scripts/training_manager.gd" id="11_e4e48"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_x4p4q"]
 texture = ExtResource("1_nwk0p")
@@ -255,6 +257,53 @@ tint_progress = Color(0.106401995, 0.50327224, 1.1799055, 1)
 script = ExtResource("9_m7v38")
 bot = NodePath("../../Fightbot")
 
+[node name="Timer" type="Label" parent="HealthBarLayer" unique_id=766794226]
+texture_filter = 1
+offset_left = 589.99994
+offset_top = 16.0
+offset_right = 629.99994
+offset_bottom = 39.0
+scale = Vector2(2.4683297, 2.4911096)
+theme_override_constants/line_spacing = 2
+theme_override_constants/outline_size = 7
+theme_override_fonts/font = ExtResource("10_s0hti")
+
+[node name="PressR" type="Label" parent="HealthBarLayer" unique_id=1981797763]
+texture_filter = 1
+offset_left = 441.0
+offset_top = 74.0
+offset_right = 646.0
+offset_bottom = 97.0
+scale = Vector2(2.0025609, 2.1329472)
+theme_override_colors/font_color = Color(0.99, 0.99, 0.99, 1)
+theme_override_constants/shadow_offset_x = 8
+theme_override_constants/outline_size = 8
+theme_override_constants/shadow_outline_size = 1
+theme_override_fonts/font = ExtResource("10_s0hti")
+text = "Press R to Train"
+
+[node name="Announcement" type="Label" parent="HealthBarLayer" unique_id=2015878463]
+visible = false
+texture_filter = 1
+offset_left = 466.0
+offset_top = 284.0
+offset_right = 543.0
+offset_bottom = 307.0
+scale = Vector2(5, 5)
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 0
+theme_override_constants/outline_size = 8
+theme_override_fonts/font = ExtResource("10_s0hti")
+text = "FIGHT!"
+
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1978678968]
 position = Vector2(639, 353)
 script = ExtResource("10_8qqlp")
+
+[node name="TrainingManager" type="Node2D" parent="." unique_id=36297716 node_paths=PackedStringArray("player", "bot", "timer_label", "announcement_label")]
+texture_filter = 1
+script = ExtResource("11_e4e48")
+player = NodePath("../Player")
+bot = NodePath("../Fightbot")
+timer_label = NodePath("../HealthBarLayer/Timer")
+announcement_label = NodePath("../HealthBarLayer/Announcement")

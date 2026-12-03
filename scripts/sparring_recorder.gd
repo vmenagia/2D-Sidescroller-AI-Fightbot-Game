@@ -2,6 +2,8 @@ extends Node2D
 
 @export var player: CharacterBody2D
 @export var bot: CharacterBody2D
+@onready var press_r: Label = $"../HealthBarLayer/PressR"
+
 
 var is_recording: bool = false
 var recorded_frames: Array[Dictionary] = []
@@ -46,10 +48,12 @@ func record_snapshot() -> void:
 func start_recording() -> void:
 	recorded_frames.clear()
 	is_recording = true
+	press_r.visible = false
 	
 func stop_recording() -> void:
 	is_recording = false
 	save_to_disk()
+	
 	
 func save_to_disk() -> void:
 	var file = FileAccess.open("C:/Users/valia/Desktop/Projects/Thesis/sparring_data.json", FileAccess.WRITE)

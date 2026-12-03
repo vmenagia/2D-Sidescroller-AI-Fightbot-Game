@@ -28,6 +28,7 @@ var can_dash: bool = true
 #Starting health
 var health: float = 500.0
 signal healthChanged
+signal has_Died(fighter: CharacterBody2D)
 
 # Attack stuff
 var can_attack: bool = true
@@ -98,14 +99,15 @@ func take_damage(amount: float, knockback_vector: Vector2 = Vector2.ZERO) -> voi
 	await get_tree().create_timer(0.08).timeout
 	modulate = Color.WHITE
 	
-	if health < 0.0:
-		queue_free()
+	if health <= 0.0:
+		hitbox_collision.set_deferred("disabled",true)
+		set_physics_process(false)
+		has_Died.emit(self)
 
 # this function performs movement according to the ais prediction
 func execute_actions(pred, delta) -> void:
 	
 	var actions = decode_actions(pred)
-	print("PREDICTIONS PLS BE NORMAL: "+str(actions))
 	
 	var move = actions[0]
 	var jump = actions[1]
@@ -177,7 +179,6 @@ func decode_actions(pred) -> Array:
 	
 	# attacks if attack_prob is > 0.5
 	var attack_prob = pred[4]
-	print("ATTACKPROB: "+str(pred[4]))
 	var attack = attack_prob > 0.0 and can_attack
 	
 	# dashes if dash_prob is > 0.5
@@ -233,7 +234,7 @@ func start_attack_cooldown() -> void:
 	
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("record"):
-		is_fighting = !is_fighting
+		is_fighting = true
 	
 
 func _on_hitbox_area_entered(area: Area2D) -> void:
@@ -252,3 +253,15 @@ func apply_hitstop(duration: float = 0.06) -> void:
 func _exit_tree() -> void:
 	if brain != null:
 		brain.FreeDisposables()
+		
+func reset_fighter(spawn_pos: Vector2) -> void:
+	health = 500
+	velocity.x = 0
+	global_position = spawn_pos
+	state_timer = 0.0
+	current_state = State.IDLE
+	animated_sprite_2d.play("Idle")
+	modulate = Color.WHITE
+	hitbox_collision.set_deferred("disabled",true)
+	set_physics_process(true)
+	healthChanged.emit()

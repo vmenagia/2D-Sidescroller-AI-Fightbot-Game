@@ -25,6 +25,7 @@ var can_dash: bool = true
 #Starting health
 var health: float = 500.0
 signal healthChanged
+signal has_Died(fighter: CharacterBody2D)
 
 # Attack stuff
 var can_attack: bool = true
@@ -189,10 +190,24 @@ func take_damage(amount: float, knockback_vector: Vector2 = Vector2.ZERO) -> voi
 		await get_tree().create_timer(0.08).timeout
 		modulate = Color.WHITE
 	
-	if health < 0.0:
-		queue_free()
+	if health <= 0.0:
+		hitbox_collision.set_deferred("disabled",true)
+		has_Died.emit(self)
+		set_physics_process(false)
 
 func apply_hitstop(duration: float = 0.06) -> void:
 	Engine.time_scale = 0.05
 	await get_tree().create_timer(duration, true, false, true).timeout
 	Engine.time_scale = 1.0
+	
+func reset_fighter(spawn_pos: Vector2) -> void:
+	health = 500
+	velocity.x = 0
+	global_position = spawn_pos
+	state_timer = 0.0
+	current_state = State.IDLE
+	animated_sprite_2d.play("Idle")
+	modulate = Color.WHITE
+	hitbox_collision.set_deferred("disabled",true)
+	set_physics_process(true)
+	healthChanged.emit()
