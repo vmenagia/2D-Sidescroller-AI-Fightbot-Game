@@ -6,14 +6,14 @@ extends Node2D
 @export var announcement_label: Label
 @export var round_duration: float = 120.0
 @onready var press_r: Label = $"../HealthBarLayer/PressR"
+@onready var sparring_recorder: Node2D = $"../SparringRecorder"
 
 
 var player_spawn: Vector2
 var bot_spawn: Vector2
 var time_left: float
 var is_round_active: bool = false
-var player_wins: int = 0
-var bot_wins: int = 0
+
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
@@ -38,7 +38,7 @@ func _process(delta: float) -> void:
 func _on_fighter_died(_fighter: CharacterBody2D) -> void:
 	var winner_msg
 	if _fighter == player:
-		winner_msg = "BOT WINS!"
+		winner_msg = "BOT WINS"
 	elif _fighter == bot:
 		winner_msg = "PLAYER WINS" 
 	_end_round(winner_msg)
@@ -72,7 +72,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _end_round(message: String) -> void:
 	is_round_active = false
 	bot.is_fighting = false
-
+	sparring_recorder.stop_recording()
+	
 	announcement_label.text = message
 	announcement_label.visible = true
 	

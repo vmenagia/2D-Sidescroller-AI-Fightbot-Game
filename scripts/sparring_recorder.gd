@@ -19,6 +19,7 @@ func _physics_process(delta: float) -> void:
 	if timer >= SAMPLE_RATE:
 		record_snapshot()
 		
+		
 func record_snapshot() -> void:
 	# Find the distance between bot and player
 	var rel_x: float = (bot.global_position.x - player.global_position.x)/500
@@ -36,12 +37,16 @@ func record_snapshot() -> void:
 	var dash_action: int = 1 if Input.is_action_pressed("dash") else 0
 	var jump_action: int = 1 if Input.is_action_pressed("jump") else 0
 	var hit_action: int = 1 if Input.is_action_pressed("hit") else 0
+	var block_action: int = 1 if Input.is_action_pressed("block") else 0
 
 	# creating the snapshot
 	var snapshot = {
 		"distance" = [rel_x, rel_y],
-		"actions" = [move_action, dash_action, jump_action, hit_action]
+		"opp_state" = int(bot.current_state),
+		"opp_attack_phase" = bot.atk_num,
+		"actions" = [move_action, dash_action, jump_action, hit_action, block_action]
 	}
+	
 	
 	recorded_frames.append(snapshot)
 	
@@ -56,7 +61,7 @@ func stop_recording() -> void:
 	
 	
 func save_to_disk() -> void:
-	var file = FileAccess.open("C:/Users/valia/Desktop/Projects/Thesis/sparring_data.json", FileAccess.WRITE)
+	var file = FileAccess.open("C:/Users/valia/Desktop/Projects/Thesis/sparring_data2.json", FileAccess.WRITE)
 	
 	if file:
 		var json_string = JSON.stringify(recorded_frames)

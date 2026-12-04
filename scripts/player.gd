@@ -7,6 +7,7 @@ extends CharacterBody2D
 # Finite State Machine states
 enum State {IDLE, RUN, JUMP, ATTACK, DASH, HITSTUN, BLOCK}
 var current_state = State.IDLE
+var atk_num = 0 
 
 # Hitstun stuff
 var state_timer: float = 0.0 
@@ -47,6 +48,7 @@ func _physics_process(delta: float) -> void:
 		state_timer -= delta 
 		if state_timer <= 0.0:
 			current_state = State.IDLE
+			
 
 	# Managing movement depending on the state we are in
 	match current_state:
@@ -116,7 +118,7 @@ func start_dash() -> void:
 	can_dash = true
 	
 func start_attack() -> void:
-	
+	atk_num = 1
 	can_attack = false
 	
 	var facing = 1
@@ -127,31 +129,36 @@ func start_attack() -> void:
 	animated_sprite_2d.animation = "Hit"
 	
 	await get_tree().create_timer(ATTACK_STARTUP).timeout
+	
 	if current_state != State.ATTACK:
+		atk_num = 0
 		start_attack_cooldown()
 		return
-	
+	atk_num = 2
 	hitbox_collision.disabled = false
 	await get_tree().create_timer(ATTACK_ACTIVE).timeout
+	
 	hitbox_collision.disabled = true
 	
 	if current_state != State.ATTACK:
+		atk_num = 0
 		start_attack_cooldown()
 		return
 		
 	await get_tree().create_timer(ATTACK_RECOVERY).timeout
 	if current_state == State.ATTACK:
 		current_state = State.IDLE
-	
+	atk_num = 0 
 	start_attack_cooldown()
 	
+	
 func start_attack_cooldown() -> void:
+	atk_num = 3
 	await get_tree().create_timer(ATTACK_COOLDOWN).timeout
 	can_attack = true
+	atk_num = 0
 
 func _on_hitbox_area_entered(area: Area2D) -> void:
-	print(area.name)
-	print(area.get_parent().name)
 	var target = area.get_parent()
 	if target and target.has_method("take_damage") and target != self:
 		var hit_direction: float = 1.0 if target.global_position.x > global_position.x else -1.0
@@ -167,7 +174,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			sparring_recorder.start_recording()
 			
 func take_damage(amount: float, knockback_vector: Vector2 = Vector2.ZERO) -> void:
-	
+	atk_num = 0
 	if current_state == State.BLOCK:
 		
 		modulate = Color.CYAN
@@ -207,6 +214,7 @@ func reset_fighter(spawn_pos: Vector2) -> void:
 	state_timer = 0.0
 	current_state = State.IDLE
 	animated_sprite_2d.play("Idle")
+	atk_num = 0
 	modulate = Color.WHITE
 	hitbox_collision.set_deferred("disabled",true)
 	set_physics_process(true)

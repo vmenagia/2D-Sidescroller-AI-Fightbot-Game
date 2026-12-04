@@ -14,6 +14,7 @@ const JUMP_VELOCITY = -950.0
 # Finite State Machine states
 enum State {IDLE, RUN, JUMP, ATTACK, DASH, HITSTUN, BLOCK}
 var current_state = State.IDLE
+var atk_num = 0
 
 # Hitstun stuff
 var state_timer: float = 0.0 
@@ -45,8 +46,8 @@ func _ready() -> void:
 	# Loading the brain
 	hitbox_collision.disabled = true
 	brain = ONNXInference.new()
-	if FileAccess.file_exists("res://models/bot_brain.onnx"):
-		brain.Initialize("res://models/bot_brain.onnx", 1)
+	if FileAccess.file_exists("res://models/bot_brain_advanced.onnx"):
+		brain.Initialize("res://models/bot_brain_advanced.onnx", 1)
 		is_brain_loaded = true
 
 func _physics_process(delta: float) -> void:
@@ -65,8 +66,10 @@ func _physics_process(delta: float) -> void:
 		var rel_y: float = (global_position.y - player.global_position.y) / 500.0
 
 		var obs: Array[float] = [rel_x, rel_y]
+		obs.append_array(one_hot(int(player.current_state),7))
+		obs.append_array(one_hot(int(player.atk_num),4))
 		var pred = brain.Predict(obs)
-		
+		print("PREDICTIONS", pred)
 		if state_timer > 0.0:
 			state_timer -= delta 
 			if state_timer <= 0.0:
@@ -82,22 +85,29 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 func take_damage(amount: float, knockback_vector: Vector2 = Vector2.ZERO) -> void:
-	health -= amount
-	healthChanged.emit()
-	get_viewport().get_camera_2d().shake(9.0)
-	print(health)
-	state_timer = HITSTUN_DURATION
-	hitbox_collision.set_deferred("disabled", true)
-	current_state = State.HITSTUN
-	animated_sprite_2d.animation = "Idle"
+	atk_num = 0
+	if current_state == State.BLOCK:
+		
+		modulate = Color.CYAN
+		get_tree().create_timer(0.1).timeout.connect(func(): modulate = Color.WHITE)
+		get_viewport().get_camera_2d().shake(3.5)
+	else:
+		health -= amount
+		healthChanged.emit()
+		get_viewport().get_camera_2d().shake(9.0)
+		velocity = knockback_vector
 	
-	velocity = knockback_vector
+		state_timer = HITSTUN_DURATION
+		hitbox_collision.set_deferred("disabled", true)
+		current_state = State.HITSTUN
+		animated_sprite_2d.animation = "Idle"
 	
-	modulate = Color(2.5, 2.5, 2.5)
-	await get_tree().create_timer(0.04).timeout
-	modulate = Color.RED
-	await get_tree().create_timer(0.08).timeout
-	modulate = Color.WHITE
+		modulate = Color(2.5, 2.5, 2.5)
+		await get_tree().create_timer(0.04).timeout
+		modulate = Color.RED
+		await get_tree().create_timer(0.08).timeout
+		modulate = Color.WHITE
+	
 	
 	if health <= 0.0:
 		hitbox_collision.set_deferred("disabled",true)
@@ -113,7 +123,8 @@ func execute_actions(pred, delta) -> void:
 	var jump = actions[1]
 	var attack = actions[2]
 	var dash = actions[3]
-	
+	var block = actions[4]
+		
 	match current_state:
 		
 		State.IDLE, State.RUN, State.JUMP:
@@ -151,6 +162,9 @@ func execute_actions(pred, delta) -> void:
 				start_dash()
 			elif attack:
 				start_attack()
+			elif block:
+				current_state = State.BLOCK
+				animated_sprite_2d.animation = "Block"
 		
 		State.DASH:
 			velocity.x = dash_direction * DASH_SPEED
@@ -160,6 +174,10 @@ func execute_actions(pred, delta) -> void:
 			velocity.x = 0
 		State.HITSTUN:
 			velocity.x = move_toward(velocity.x, 0, 800.0*delta)
+		State.BLOCK:
+			velocity.x = 0
+			if not block:
+				current_state = State.IDLE
 	
 func decode_actions(pred) -> Array:
 	
@@ -185,7 +203,10 @@ func decode_actions(pred) -> Array:
 	var dash_prob = pred[5]
 	var dash = dash_prob > 0.5
 	
-	return [move, jump, attack, dash] # returns the results
+	var block_prob = pred[6]
+	var block = block_prob > 0.5
+	
+	return [move, jump, attack, dash, block] # returns the results
 
 func start_dash() -> void:
 	current_state = State.DASH
@@ -199,7 +220,7 @@ func start_dash() -> void:
 	can_dash = true
 	
 func start_attack() -> void:
-	
+	atk_num = 1
 	can_attack = false
 	
 	var facing = -1
@@ -210,27 +231,34 @@ func start_attack() -> void:
 	animated_sprite_2d.animation = "Hit"
 	
 	await get_tree().create_timer(ATTACK_STARTUP).timeout
+	
 	if current_state != State.ATTACK:
+		atk_num = 0
 		start_attack_cooldown()
 		return
-	
+	atk_num = 2
 	hitbox_collision.disabled = false
 	await get_tree().create_timer(ATTACK_ACTIVE).timeout
+	
 	hitbox_collision.disabled = true
 	
 	if current_state != State.ATTACK:
+		atk_num = 0
 		start_attack_cooldown()
 		return
 		
 	await get_tree().create_timer(ATTACK_RECOVERY).timeout
 	if current_state == State.ATTACK:
 		current_state = State.IDLE
-	
+	atk_num = 0 
 	start_attack_cooldown()
 	
+	
 func start_attack_cooldown() -> void:
+	atk_num = 3
 	await get_tree().create_timer(ATTACK_COOLDOWN).timeout
 	can_attack = true
+	atk_num = 0
 	
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("record"):
@@ -265,3 +293,11 @@ func reset_fighter(spawn_pos: Vector2) -> void:
 	hitbox_collision.set_deferred("disabled",true)
 	set_physics_process(true)
 	healthChanged.emit()
+
+func one_hot(idx: int, size: int) -> Array[float]:
+	var vec: Array[float] = []
+	vec.resize(size)
+	vec.fill(0.0)
+	vec[idx] = 1.0
+	return vec
+	
