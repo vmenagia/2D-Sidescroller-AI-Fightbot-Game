@@ -1,5 +1,27 @@
-# Godot 4+ specific ignores
 .godot/
-/android/
 
+.import/
+export.cfg
+export_credentials.cfg
+
+*.translation
+
+.mono/
+data_*/
+mono_crash.*.json
+bin/
+obj/
+
+.vs/
 .vscode/
+.idea/
+*.csproj.user
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+*.tmp
+*.log
+.DS_Store
+Thumbs.db

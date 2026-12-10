@@ -69,7 +69,7 @@ func _physics_process(delta: float) -> void:
 		obs.append_array(one_hot(int(player.current_state),7))
 		obs.append_array(one_hot(int(player.atk_num),4))
 		var pred = brain.Predict(obs)
-		print("PREDICTIONS", pred)
+		
 		if state_timer > 0.0:
 			state_timer -= delta 
 			if state_timer <= 0.0:
@@ -290,9 +290,15 @@ func reset_fighter(spawn_pos: Vector2) -> void:
 	current_state = State.IDLE
 	animated_sprite_2d.play("Idle")
 	modulate = Color.WHITE
+	is_brain_loaded = false
+	brain = ONNXInference.new()
+	if FileAccess.file_exists("res://models/bot_brain_advanced.onnx"):
+		brain.Initialize("res://models/bot_brain_advanced.onnx", 1)
+		is_brain_loaded = true
 	hitbox_collision.set_deferred("disabled",true)
 	set_physics_process(true)
 	healthChanged.emit()
+	
 
 func one_hot(idx: int, size: int) -> Array[float]:
 	var vec: Array[float] = []

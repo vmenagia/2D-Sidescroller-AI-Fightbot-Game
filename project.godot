@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="GamedevthesisAI"
-run/main_scene="uid://n2tdw78gsoa4"
+run/main_scene="uid://stqc4arwodku"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 

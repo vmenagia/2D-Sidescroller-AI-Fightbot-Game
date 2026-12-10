@@ -3,7 +3,7 @@ extends Node2D
 @export var player: CharacterBody2D
 @export var bot: CharacterBody2D
 @onready var press_r: Label = $"../HealthBarLayer/PressR"
-
+@onready var fine_tune_client: Node2D = $"../FineTuneClient"
 
 var is_recording: bool = false
 var recorded_frames: Array[Dictionary] = []
@@ -61,9 +61,10 @@ func stop_recording() -> void:
 	
 	
 func save_to_disk() -> void:
-	var file = FileAccess.open("C:/Users/valia/Desktop/Projects/Thesis/sparring_data2.json", FileAccess.WRITE)
+	var file = FileAccess.open("res://sparring_data2.json", FileAccess.WRITE)
 	
 	if file:
 		var json_string = JSON.stringify(recorded_frames)
 		file.store_string(json_string)
 		file.close()
+		fine_tune_client.upload_data(recorded_frames)

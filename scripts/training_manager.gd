@@ -8,7 +8,6 @@ extends Node2D
 @onready var press_r: Label = $"../HealthBarLayer/PressR"
 @onready var sparring_recorder: Node2D = $"../SparringRecorder"
 
-
 var player_spawn: Vector2
 var bot_spawn: Vector2
 var time_left: float
@@ -100,6 +99,7 @@ func _end_round(message: String) -> void:
 	
 func _handle_timeout() -> void:
 	is_round_active = false
+	bot.is_fighting = false
 	announcement_label.text = "TIMEOUT!"	
 	announcement_label.visible = true
 	
